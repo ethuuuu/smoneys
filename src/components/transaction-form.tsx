@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
-import { Button, Chip, DANGER, Field, Label, T } from '@/components/ui';
+import { Button, Chip, Field, Segmented, T } from '@/components/ui';
+import { Font } from '@/constants/theme';
 import { listCategories } from '@/db/repo';
 import { useTheme } from '@/hooks/use-theme';
 import { useQuery } from '@/lib/data';
@@ -23,11 +24,15 @@ export function TransactionForm({
   initial,
   canRemember,
   onSave,
+  evidence,
   children,
 }: {
   initial: Initial;
   canRemember: boolean;
   onSave: (v: FormValues) => Promise<void>;
+  /** The message this came from, shown above the form. */
+  evidence?: ReactNode;
+  /** Extra actions under Save. */
   children?: ReactNode;
 }) {
   const theme = useTheme();
@@ -54,6 +59,7 @@ export function TransactionForm({
     // Default: the last category of the kind ("Uncategorized" / "Other Income").
     const cat = shown.find((c) => c.id === categoryId) ?? shown[shown.length - 1];
     if (!cat) return setError('Pick a category.');
+    setError('');
     setSaving(true);
     try {
       await onSave({
@@ -72,36 +78,73 @@ export function TransactionForm({
   };
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <View style={styles.row} accessibilityRole="radiogroup">
-        <Chip label="Expense" selected={direction === 'debit'} onPress={() => setDirection('debit')} />
-        <Chip label="Income" selected={direction === 'credit'} onPress={() => setDirection('credit')} />
+    <ScrollView style={{ backgroundColor: theme.page }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      {evidence}
+
+      <Segmented
+        value={direction}
+        onChange={setDirection}
+        options={[
+          { value: 'debit', label: 'Spent' },
+          { value: 'credit', label: 'Received' },
+        ]}
+      />
+
+      <View style={[styles.amount, { backgroundColor: theme.surface }]}>
+        <TextInput
+          accessibilityLabel="Currency"
+          autoCapitalize="characters"
+          maxLength={3}
+          value={currency}
+          onChangeText={setCurrency}
+          selectionColor={theme.ink}
+          style={[styles.currency, { color: theme.muted }]}
+        />
+        <TextInput
+          accessibilityLabel="Amount"
+          keyboardType="decimal-pad"
+          value={amount}
+          onChangeText={setAmount}
+          placeholder="0"
+          placeholderTextColor={theme.muted}
+          selectionColor={theme.ink}
+          style={[styles.amountInput, { color: direction === 'credit' ? theme.income : theme.ink }]}
+        />
       </View>
-      <View style={styles.row}>
-        <View style={{ flex: 3 }}>
-          <Field label="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="0.00" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Currency" autoCapitalize="characters" maxLength={3} value={currency} onChangeText={setCurrency} />
-        </View>
-      </View>
-      <Field label={direction === 'debit' ? 'Paid to' : 'Received from'} value={merchant} onChangeText={setMerchant} placeholder="e.g. Swiggy" />
-      <View style={{ gap: 8 }}>
-        <Label>Category</Label>
-        <View style={[styles.row, { flexWrap: 'wrap' }]} accessibilityRole="radiogroup">
+
+      <Field label={direction === 'debit' ? 'Paid to' : 'Received from'} value={merchant} onChangeText={setMerchant} placeholder="For example, Swiggy" />
+
+      <View style={{ gap: 10 }}>
+        <T size={14} weight="medium" tone="muted">
+          Category
+        </T>
+        <View style={styles.chips} accessibilityRole="radiogroup">
           {shown.map((c) => (
             <Chip key={c.id} label={c.name} color={c.color} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />
           ))}
         </View>
       </View>
+
       {canRemember && !!merchant.trim() && (
-        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-          <T style={{ flex: 1 }}>Always use this category for {merchant.trim()}</T>
-          <Switch accessibilityLabel={`Always use this category for ${merchant.trim()}`} value={remember} onValueChange={setRemember} />
+        <View style={styles.remember}>
+          <T style={{ flex: 1 }}>{`Use this category for ${merchant.trim()} from now on`}</T>
+          <Switch
+            accessibilityLabel={`Use this category for ${merchant.trim()} from now on`}
+            value={remember}
+            onValueChange={setRemember}
+            trackColor={{ false: theme.line, true: theme.ink }}
+            thumbColor={theme.surface}
+          />
         </View>
       )}
+
       <Field label="Note" value={note} onChangeText={setNote} placeholder="Optional" />
-      {!!error && <T style={{ color: DANGER }}>{error}</T>}
+
+      {!!error && (
+        <T tone="danger" weight="medium" style={{ paddingHorizontal: 4 }}>
+          {error}
+        </T>
+      )}
       <Button title={saving ? 'Saving…' : 'Save'} disabled={saving} onPress={save} />
       {children}
     </ScrollView>
@@ -109,6 +152,10 @@ export function TransactionForm({
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 16, paddingBottom: 48 },
-  row: { flexDirection: 'row', gap: 8 },
+  page: { padding: 20, gap: 20, paddingBottom: 48 },
+  amount: { flexDirection: 'row', alignItems: 'baseline', gap: 10, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12 },
+  currency: { fontFamily: Font.semibold, fontSize: 18, minWidth: 48, paddingVertical: 4 },
+  amountInput: { flex: 1, fontFamily: Font.semibold, fontSize: 40, fontVariant: ['tabular-nums'], paddingVertical: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  remember: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
 });

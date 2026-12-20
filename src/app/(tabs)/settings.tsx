@@ -1,15 +1,16 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Field, INCOME, Label, T } from '@/components/ui';
+import { Button, Field, Screen, Section, T } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { dataChanged, useQuery } from '@/lib/data';
 import { hasSmsPermission, importPasted, requestSmsPermission, smsSupported, syncSms } from '@/lib/sms';
 
 export default function Settings() {
   const theme = useTheme();
+  const scheme = useColorScheme();
   const db = useSQLiteContext();
   const permitted = useQuery(() => hasSmsPermission());
   const [status, setStatus] = useState('');
@@ -37,13 +38,13 @@ export default function Settings() {
       }
       if (r === 'denied') return 'SMS access not given.';
       const res = await syncSms(db);
-      return `Imported ${res.added} transactions.`;
+      return `Added ${res.added} transactions.`;
     });
 
   const rescan = () =>
     run(async () => {
       const r = await syncSms(db, { fullRescan: true });
-      return r.added ? `Found ${r.added} new transactions.` : 'Up to date. No new transactions found.';
+      return r.added ? `Found ${r.added} new transactions.` : 'Up to date. No new transactions.';
     });
 
   const paste = () =>
@@ -51,65 +52,75 @@ export default function Settings() {
       const r = await importPasted(db, pasted);
       setPasted('');
       if (!r.found) return 'No amounts found in that text.';
-      return `Read ${r.found} messages, added ${r.added} transactions${r.stored < r.found ? ` (${r.found - r.stored} already saved)` : ''}.`;
+      return `Read ${r.found} messages and added ${r.added} transactions${r.stored < r.found ? ` (${r.found - r.stored} were already saved)` : ''}.`;
     });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <T style={styles.h1}>Settings</T>
-        {!!status && (
-          <Card>
-            <T>{status}</T>
-          </Card>
-        )}
+    <Screen title="Settings">
+      {!!status && (
+        <View style={[styles.status, { backgroundColor: theme.surface }]} accessibilityLiveRegion="polite">
+          <T>{status}</T>
+        </View>
+      )}
 
-        {smsSupported && (
-          <Card>
-            <Label>SMS access</Label>
+      {smsSupported && (
+        <Section title="Bank messages">
+          <View style={styles.block}>
+            <View style={styles.state}>
+              <View style={[styles.dot, { backgroundColor: permitted ? theme.income : theme.muted }]} />
+              <T weight="semibold">{permitted ? 'Reading new messages' : 'Not reading messages'}</T>
+            </View>
+            <T tone="muted">
+              {permitted
+                ? 'New bank and wallet SMS are added as they arrive.'
+                : 'Allow SMS access so bank messages are added on their own.'}
+            </T>
             {permitted ? (
-              <>
-                <T style={{ color: INCOME, fontWeight: '600' }}>On. New bank messages are added automatically.</T>
-                <Button title="Rescan last 90 days" kind="secondary" disabled={busy} onPress={rescan} />
-              </>
+              <Button title="Look through the last 90 days again" kind="secondary" disabled={busy} onPress={rescan} />
             ) : (
-              <>
-                <T secondary>Off. Allow it so bank messages are added automatically.</T>
-                <Button title="Allow SMS access" disabled={busy} onPress={allow} />
-              </>
+              <Button title="Allow SMS access" disabled={busy} onPress={allow} />
             )}
-          </Card>
-        )}
+          </View>
+        </Section>
+      )}
 
-        <Card>
-          <Label>Paste messages</Label>
-          <T secondary style={{ fontSize: 14 }}>
-            Copy bank messages from any app and paste them here. Separate messages with a blank line.
-          </T>
+      <Section title="Paste messages">
+        <View style={styles.block}>
+          <T tone="muted">Copy bank messages from any app and paste them here. Leave a blank line between messages.</T>
           <Field
-            label="Messages"
+            accessibilityLabel="Messages to import"
             multiline
             value={pasted}
             onChangeText={setPasted}
             placeholder="Rs.450.00 debited from A/c XX1234 to SWIGGY…"
-            style={{ minHeight: 120, textAlignVertical: 'top' }}
+            style={{ minHeight: 120, textAlignVertical: 'top', backgroundColor: theme.page }}
           />
           <Button title="Import" disabled={busy || !pasted.trim()} onPress={paste} />
-        </Card>
+        </View>
+      </Section>
 
-        <Card>
-          <Label>Privacy</Label>
-          <T secondary style={{ fontSize: 14 }}>
-            Everything stays on this phone. smoneys has no account and no server, and only keeps messages that mention an
+      <Section title="Appearance">
+        <View style={styles.block}>
+          <T>{scheme === 'dark' ? 'Dark' : 'Light'}, following your phone</T>
+          <T tone="muted">Change it in your phone’s display settings and smoneys switches with it.</T>
+        </View>
+      </Section>
+
+      <Section title="Privacy">
+        <View style={styles.block}>
+          <T tone="muted">
+            Everything stays on this phone. smoneys has no account and no server, and keeps only messages that mention an
             amount of money. Personal chats are skipped.
           </T>
-        </Card>
-      </ScrollView>
-    </SafeAreaView>
+        </View>
+      </Section>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 16, paddingBottom: 120 },
-  h1: { fontSize: 30, fontWeight: '800' },
+  status: { borderRadius: 14, padding: 16 },
+  block: { gap: 12, paddingVertical: 10 },
+  state: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

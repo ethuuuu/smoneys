@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { View } from 'react-native';
 
 import { TransactionForm } from '@/components/transaction-form';
-import { Button, Card, Label, T } from '@/components/ui';
+import { Button, Quote, T } from '@/components/ui';
 import { getTransaction, setStatus, updateTransaction } from '@/db/repo';
-import { dataChanged, useQuery } from '@/lib/data';
+import { dataChanged, dayLabel, useQuery } from '@/lib/data';
 
 export default function EditTransaction() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,13 +25,23 @@ export default function EditTransaction() {
         merchant: tx.merchant,
         note: tx.note,
       }}
+      evidence={
+        tx.body ? (
+          <View style={{ gap: 8 }}>
+            <T size={14} weight="medium" tone="muted">
+              {[tx.account_name, dayLabel(tx.occurred_at)].filter(Boolean).join(' · ')}
+            </T>
+            <Quote>{tx.body}</Quote>
+          </View>
+        ) : undefined
+      }
       onSave={async (v) => {
         await updateTransaction(db, tx.id, v, v.remember);
         dataChanged();
         router.back();
       }}>
       <Button
-        title="Not a transaction — hide it"
+        title="Not a transaction, hide it"
         kind="danger"
         onPress={async () => {
           await setStatus(db, tx.id, 'ignored');
@@ -38,14 +49,6 @@ export default function EditTransaction() {
           router.back();
         }}
       />
-      {tx.body && (
-        <Card>
-          <Label>Original message{tx.account_name ? ` · ${tx.account_name}` : ''}</Label>
-          <T secondary style={{ fontSize: 14 }}>
-            {tx.body}
-          </T>
-        </Card>
-      )}
     </TransactionForm>
   );
 }

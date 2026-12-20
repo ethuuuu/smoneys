@@ -21,6 +21,7 @@ export function useQuery<T>(load: (db: SQLiteDatabase) => Promise<T>, deps: unkn
   const db = useSQLiteContext();
   const v = useSyncExternalStore(subscribe, () => version);
   const [value, setValue] = useState<T>();
+  const key = JSON.stringify(deps); // deps are primitives (ids, year, month)
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -29,7 +30,7 @@ export function useQuery<T>(load: (db: SQLiteDatabase) => Promise<T>, deps: unkn
         live = false;
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [db, v, ...deps]),
+    }, [db, v, key]),
   );
   return value;
 }

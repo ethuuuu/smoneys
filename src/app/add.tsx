@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { View } from 'react-native';
 
 import { TransactionForm } from '@/components/transaction-form';
-import { Card, Label, T } from '@/components/ui';
+import { Quote, T } from '@/components/ui';
 import { addManual, getRaw, primaryCurrency } from '@/db/repo';
-import { dataChanged, useQuery } from '@/lib/data';
+import { dataChanged, dayLabel, useQuery } from '@/lib/data';
 
 // Manual entry; with ?raw=<id> it turns an unreadable SMS into a transaction.
 export default function AddTransaction() {
@@ -20,6 +21,16 @@ export default function AddTransaction() {
     <TransactionForm
       canRemember={false}
       initial={{ direction: 'debit', currency: ctx.currency }}
+      evidence={
+        ctx.message ? (
+          <View style={{ gap: 8 }}>
+            <T size={14} weight="medium" tone="muted">
+              {`${ctx.message.sender || 'Pasted'} · ${dayLabel(ctx.message.received_at)}`}
+            </T>
+            <Quote>{ctx.message.body}</Quote>
+          </View>
+        ) : undefined
+      }
       onSave={async (v) => {
         await addManual(db, {
           ...v,
@@ -28,15 +39,7 @@ export default function AddTransaction() {
         });
         dataChanged();
         router.back();
-      }}>
-      {ctx.message && (
-        <Card>
-          <Label>Message</Label>
-          <T secondary style={{ fontSize: 14 }}>
-            {ctx.message.body}
-          </T>
-        </Card>
-      )}
-    </TransactionForm>
+      }}
+    />
   );
 }
