@@ -17,7 +17,8 @@ const DAY = 86_400_000;
 const FIRST_IMPORT_DAYS = 90;
 const OVERLAP_DAYS = 3; // re-read recent inbox each sync; duplicates are dropped by UNIQUE(sender, body)
 
-const PERMS = [PermissionsAndroid.PERMISSIONS.READ_SMS, PermissionsAndroid.PERMISSIONS.RECEIVE_SMS];
+// Literal names: PermissionsAndroid.PERMISSIONS is undefined off Android, and routes are also evaluated for web at export.
+const PERMS: Parameters<typeof PermissionsAndroid.requestMultiple>[0] = ['android.permission.READ_SMS', 'android.permission.RECEIVE_SMS'];
 
 export async function hasSmsPermission(): Promise<boolean> {
   if (!native) return false;
