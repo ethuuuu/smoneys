@@ -1,0 +1,9 @@
+expo.modules.smsintake.sms-intake-pngs-0 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/generated/res/pngs/debug
+expo.modules.smsintake.sms-intake-updated_navigation_xml-1 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/generated/updated_navigation_xml/debug
+expo.modules.smsintake.sms-intake-mergeDebugResources-2 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+expo.modules.smsintake.sms-intake-mergeDebugResources-3 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+expo.modules.smsintake.sms-intake-debug-4 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/intermediates/merged_res/debug/mergeDebugResources
+expo.modules.smsintake.sms-intake-debug-5 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/build/intermediates/packaged_res/debug/packageDebugResources
+expo.modules.smsintake.sms-intake-debug-6 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/src/debug/res
+expo.modules.smsintake.sms-intake-main-7 /Users/ethanjoseph/Desktop/smoneys/modules/sms-intake/android/src/main/res
+gradleHome-0 /Users/ethanjoseph/.gradle

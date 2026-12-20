@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.smsintake'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.smsintake"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}

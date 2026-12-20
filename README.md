@@ -1,56 +1,35 @@
-# Welcome to your Expo app 👋
+# smoneys
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expense and income tracker that reads bank and wallet SMS on the phone and turns them into transactions. Android first; everything stays on the device. Design and roadmap: [BUILD_PLAN.md](BUILD_PLAN.md).
 
-## Get started
+## Run
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Needs Node 24, JDK 17 and the Android SDK.
 
 ```bash
-npm run reset-project
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+npx expo run:android
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Send a test bank SMS to a running emulator:
 
-### Other setup steps
+```bash
+adb emu sms send 5551234 "Rs 300.00 debited from a/c XX1234 at UBER on 20-12-26 Ref 777766665555"
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Test
 
-## Learn more
+```bash
+npm test        # parser + database tests (Node's built-in test runner and SQLite)
+npm run typecheck
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+New bank format that is read wrong? Add the message (anonymized) to `tests/parse.test.ts` first, then fix `src/parser/parse.ts`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## How it works
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `modules/sms-intake` (Kotlin): a receiver appends each incoming SMS that mentions money to `sms_queue.jsonl`; `readInbox` reads past SMS. No parsing in native code.
+- `src/lib/sms.ts`: on launch, on resume and on each new SMS it drains the queue, re-reads the last 3 days of inbox (duplicates are dropped by the database), then parses.
+- `src/parser/`: pure TypeScript parser and categorizer.
+- `src/db/repo.ts`: all SQL (expo-sqlite). Money is stored as integer minor units.
+- `src/app/`: screens (Home, Activity, Review, Settings, Add, Edit).
